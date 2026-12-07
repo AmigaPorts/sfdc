@@ -705,11 +705,10 @@ EOF
           my $is_clobberable = ($bind_reg =~ /^(d0|d1|a0|a1)$/);
           
           if ($is_clobberable) {
-              # If it's d0 and we have a return value, it's an input
+              # If the return value is in it too, it's an input
               # (the return value is a separate output)
-              if ($bind_reg eq 'd0' && !$is_void) {
-                  # d0 is a parameter, but return is also in d0
-                  # Use input only for the parameter
+              if (($bind_reg eq 'd0' && !$is_void) ||
+                  ($bind_reg eq 'd1' && $uses_d1_for_return)) {
                   push @inputs, "\"$c\"(__v$i)";
               } else {
                   # Other clobberable registers are in/out
@@ -722,8 +721,9 @@ EOF
       }
       
       # If d0 is multi-register (DOUBLE) and we have a return value,
-      # add dummy d1 output if d1 isn't already used as a parameter
-      if ($d0_is_multi && !$is_void && !$d1_used_as_param) {
+      # add dummy d1 output if d1 isn't already used as a parameter or
+      # part of the return value: gcc takes a dummy output for dead
+      if ($d0_is_multi && !$is_void && !$d1_used_as_param && !$uses_d1_for_return) {
           print "  register LONG __v_d1 __asm(\"d1\");\\\n";
           push @outputs, "\"=d\"(__v_d1)";
       }
