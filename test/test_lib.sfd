@@ -1,7 +1,7 @@
 ==id $VER: test_lib.sfd 1.0 (10.09.2026)
 * Small SFD for the sfdc smoke test: plain calls, an alias, a
-* varargs pair of each kind, a private function, and a function pointer
-* with a pointer to one.
+* varargs pair of each kind, a private function, a function pointer
+* with a pointer to one, and 64-bit arguments and results.
 ==base _TestBase
 ==basetype struct Library *
 ==libname test.library
@@ -31,4 +31,7 @@ APTR TestNewObject(CONST_STRPTR cl, Tag tag1, ...) (a0,a2)
 LONG TestDPrintfA(CONST_STRPTR format, APTR args) (a0,d1)
 ==varargs
 LONG TestDPrintf(CONST_STRPTR format, ...) (a0,d1)
+DOUBLE TestSqrt(DOUBLE x) (d0)
+DOUBLE TestRatio(LONG a, LONG b) (d0,d1)
+LONG TestFix(DOUBLE x) (d0)
 ==end

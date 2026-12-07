@@ -34,6 +34,10 @@ check: $(OUT)/inline.h $(OUT)/inline_vbcc.h $(OUT)/proto.h $(OUT)/lvo.i $(OUT)/c
 	grep -q '^#define TestLookup(___list, ___name)' $(OUT)/inline.h
 	grep -q '^#define TestPrintf(' $(OUT)/inline.h
 	grep -qF 'register VOID (**__v1)() __asm("a1")' $(OUT)/inline.h
+	# a 64-bit result takes d1 too, so d1 is no other output
+	sed -n '/define __TestSqrt_base/,/^$$/p' $(OUT)/inline.h | grep -q ': "=d"(__v_ret).$$'
+	sed -n '/define __TestRatio_base/,/^$$/p' $(OUT)/inline.h | grep -q ': "=d"(__v_ret).$$'
+	sed -n '/define __TestFix_base/,/^$$/p' $(OUT)/inline.h | grep -q ': "=d"(__v_ret), "=d"(__v_d1).$$'
 	grep -q '^#define TestAdd(a, b) __TestAdd(TestBase, (a), (b))' $(OUT)/inline_vbcc.h
 	# vbcc: the variable arguments' address in the register of the "...",
 	# or of the last named argument when the array starts with it
