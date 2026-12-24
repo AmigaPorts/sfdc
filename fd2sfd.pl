@@ -101,6 +101,8 @@ BEGIN {
     my %basetypes = (
       'BattClockBase'         => 'Node',
       'BattMemBase'           => 'Node',
+      'CardBase'              => 'CardBase', # Picasso96
+      'ChipBase'              => 'ChipBase', # Picasso96
       'ConsoleDevice'         => 'Device',
       'DiskBase'              => 'DiskResource',
       'DOSBase'               => 'DosLibrary',
