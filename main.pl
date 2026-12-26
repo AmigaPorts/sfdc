@@ -25,7 +25,7 @@ use warnings;
 use IO::Handle;
 use Getopt::Long;
 
-# The default AmigaOS GG installation of does not seem to include
+# The default AmigaOS GG installation of perl does not seem to include
 # Pod::Usage, so we have to provide a fallback. Ugly, but it works and
 # that's what counts.
 
@@ -436,7 +436,7 @@ exit 0;
 ###############################################################################
 
 
-### parse_sfd: Parse a SFD file hand return a hash record #####################
+### parse_sfd: Parse an SFD file and return a hash record #####################
 
 sub parse_sfd ( $ ) {
     my $file = shift;
@@ -782,7 +782,7 @@ sub parse_proto ( $$$ ) {
 
 	# eliminate double spaces
     $$prototype{'value'} =~ s/\s+/ /g;
-	# eliminate spaces befor registers
+	# eliminate spaces before registers
     $$prototype{'value'} =~ s/,\s+([ad][0-7])/,${1}/g;
 	# eliminate spaces after opening brackets
     $$prototype{'value'} =~ s/\(\s+([^,)]+)/\(${1}/g;
