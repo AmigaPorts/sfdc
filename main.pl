@@ -742,7 +742,7 @@ sub parse_sfd ( $ ) {
 
 
 sub rewrite_type_for_declaration {
-    my ($type, $name) = @_;
+    my ($type, $name, $qualifier) = @_;
 
     # Detect function pointer types: something like "ULONG (*)()", or
     # "VOID (**)()" for a pointer to one
@@ -750,10 +750,14 @@ sub rewrite_type_for_declaration {
         my $ret   = $1;
         my $stars = $2;
         my $args  = $3;
+        # The calling convention belongs to the method, outside the
+        # pointer to its returned callback.
+        $ret =~ s/\s*$/ $qualifier / if defined $qualifier;
         return "${ret}(${stars}${name})${args}";
     }
 
     # Normal type
+    return "$type $qualifier $name" if defined $qualifier;
     return "$type $name";
 }
 

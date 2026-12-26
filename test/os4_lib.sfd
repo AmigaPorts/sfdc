@@ -20,5 +20,8 @@ void Print(CONST_STRPTR fmt, ...) (a0,a1)
 void LogV(CONST_STRPTR fmt, va_list args) (a0,a1)
 ==varargs
 void Log(CONST_STRPTR fmt, long dummy, ...) (a0,a1)
+void SendV(va_list args) (a0)
+==varargs
+void Send(long dummy, ...) (a0)
 ==reserve 1
 ==end

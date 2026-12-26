@@ -84,7 +84,7 @@ BEGIN {
       # in the variadic form.  That argument is absent from the C API.
       if ($classes->{target} eq 'amigaos4' &&
           $prototype->{subtype} eq 'methodcall' &&
-          $prototype->{argtypes}[-1] eq 'va_list' && @args > 2) {
+          $prototype->{argtypes}[-1] eq 'va_list' && @args > 1) {
           splice @args, -2, 1;
       }
       my $args = join (', ', @args);

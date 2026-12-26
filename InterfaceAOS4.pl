@@ -74,7 +74,7 @@ BEGIN {
       # to the linear argument list, not the C compiler's va_list.
       s/^va_list\s+/long * / for @args;
       my $args = join (', ', "struct $sfd->{BaseName}IFace *Self", @args);
-      print "  APICALL ", main::rewrite_type_for_declaration (
-          $prototype->{return}, "(*$prototype->{funcname})($args)"), ";\n";
+      print "  ", main::rewrite_type_for_declaration (
+          $prototype->{return}, "(*$prototype->{funcname})($args)", "APICALL"), ";\n";
     }
 }

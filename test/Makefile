@@ -181,12 +181,15 @@ check-os4: os4_lib.sfd $(SFDC)
 	for mode in interface macros proto clib; do \
 	  $(SFDC) --quiet --target=ppc-amigaos --mode=$$mode $< >$(OUT)/os4/$$mode.h || exit 1; \
 	done
-	grep -Fq 'int (*(*GetCallback)(struct Os4IFace *Self, int index))(int, int);' $(OUT)/os4/interface.h
+	grep -Fq 'int APICALL (*(*GetCallback)(struct Os4IFace *Self, int index))(int, int);' $(OUT)/os4/interface.h
 	grep -Fq 'int (*GetCallback(int index))(int, int);' $(OUT)/os4/clib.h
-	grep -Fq '(*SetAttrs)(struct Os4IFace *Self, ...);' $(OUT)/os4/interface.h
+	grep -Fq 'void APICALL (*SetAttrs)(struct Os4IFace *Self, ...);' $(OUT)/os4/interface.h
 	grep -Fq '(*LogV)(struct Os4IFace *Self, CONST_STRPTR fmt, long * args);' $(OUT)/os4/interface.h
 	grep -Fq 'void LogV(CONST_STRPTR fmt, va_list args);' $(OUT)/os4/clib.h
 	grep -Fq 'void Log(CONST_STRPTR fmt, ...)' $(OUT)/os4/clib.h
+	grep -Fq 'void Send(...) __attribute__((linearvarargs));' $(OUT)/os4/clib.h
+	grep -Fq 'void APICALL (*Send)(struct Os4IFace *Self, ...);' $(OUT)/os4/interface.h
+	grep -Fq 'IOs4->Send(__VA_ARGS__)' $(OUT)/os4/macros.h
 	grep -Fq '#define SetAttrs(...)' $(OUT)/os4/macros.h
 	grep -Fq 'IOs4->SetAttrs(__VA_ARGS__)' $(OUT)/os4/macros.h
 	grep -Fq 'include <inline4/os4.h>' $(OUT)/os4/proto.h
