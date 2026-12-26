@@ -44,6 +44,14 @@ BEGIN {
       $self->output_prelude();
     }
 
+    sub reserve {
+      my ($self, $count) = @_;
+      for (1 .. $count) {
+          print "  APTR Pad$self->{PADCNT};\n";
+          ++$self->{PADCNT};
+      }
+    }
+
     sub function {
       my $self      = shift;
       my $sfd       = $self->{SFD};
@@ -55,9 +63,8 @@ BEGIN {
       }
 
       while ($self->{BIAS} < ($prototype->{bias} - 6)) {
-          print "  APTR Pad$self->{PADCNT};\n";
+          $self->reserve (1);
           $self->{BIAS} += 6;
-          ++$self->{PADCNT};
       }
 
       $self->{BIAS} = $prototype->{bias};

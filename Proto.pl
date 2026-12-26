@@ -30,7 +30,17 @@ BEGIN {
       print "#ifndef PROTO_${BASENAME}_H\n";
       print "#define PROTO_${BASENAME}_H\n";
       print "\n";
+      # Keep later clib declarations out of the inline4 macros.  Without
+      # a base there is no interface, so clib is still the only API.
+      if ($base ne '') {
+          print "#ifdef __amigaos4__\n";
+          print "# ifndef CLIB_${BASENAME}_PROTOS_H\n";
+          print "#  define CLIB_${BASENAME}_PROTOS_H 1\n";
+          print "# endif\n";
+          print "#else\n";
+      }
       print "#include <clib/${basename}_protos.h>\n";
+      print "#endif\n" if $base ne '';
       print "\n";
 
       if ($base ne '') {
@@ -44,11 +54,16 @@ BEGIN {
           print "#endif /* _CONST_BASES */\n";
 
           print "#ifdef __amigaos4__\n";
-          print "# include <interfaces/${basename}.h>\n";
+          # An SFD include may itself include this proto header.  Make
+          # its types available before expanding interface or inline4.
+          foreach my $inc (@{$sfd->{includes}}) {
+              print "# include $inc\n";
+          }
+          print "# include <interfaces/${header}.h>\n";
           print "# ifndef __NOGLOBALIFACE__\n";
           print "   extern struct ${BaseName}IFace *I${BaseName};\n";
           print "# endif /* __NOGLOBALIFACE__*/\n";
-          print "#endif /* !__amigaos4__ */\n";
+          print "#endif /* __amigaos4__ */\n";
           print "#ifndef __NOLIBBASE__\n";
           print "  extern ${basetype}\n";
           print "# ifdef __CONSTLIBBASEDECL__\n";
@@ -63,10 +78,22 @@ BEGIN {
           print "\n";
       }
 
-      print "#ifndef _NO_INLINE\n";
-      print "# if defined(__GNUC__)\n";
+      if ($base ne '') {
+          print "#ifndef _NO_INLINE\n";
+          print "# if defined(__amigaos4__)\n";
+          print "#  ifdef __USE_INLINE__\n";
+          print "#   include <inline4/${header}.h>\n";
+          print "#  endif\n";
+          print "# elif defined(__GNUC__)\n";
+      }
+      else {
+          print "#if !defined(_NO_INLINE) && !defined(__amigaos4__)\n";
+          print "# if defined(__GNUC__)\n";
+      }
       print "#  ifdef __AROS__\n";
       print "#   include <defines/${header}.h>\n";
+      print "#  elif defined(__MORPHOS__)\n";
+      print "#   include <ppcinline/${header}.h>\n";
       print "#  else\n";
       print "#   include <inline/${header}.h>\n";
       print "#  endif\n";

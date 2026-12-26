@@ -14,7 +14,7 @@ ifeq ($(origin CC),default)
 CC = m68k-amigaos-gcc
 endif
 
-all: check check-headername check-fd check-compile
+all: check check-os4 check-headername check-fd check-compile
 
 # The library bases for libnix's startup code to open, one per kind of name
 AUTOOPEN_SFD = $(SFD) $(wildcard autoopen/*_lib.sfd)
@@ -172,3 +172,55 @@ clean:
 	rm -rf $(OUT)
 
 .PHONY: all check check-autoopen check-compile check-fd check-headername clean
+
+# AmigaOS 4 keeps private and reserved slots and has a separate method
+# for each varargs entry.  No cross compiler is needed for these checks.
+.PHONY: check-os4
+check-os4: os4_lib.sfd nobase_lib.sfd $(SFDC)
+	mkdir -p $(OUT)/os4
+	for mode in interface macros proto clib; do \
+	  $(SFDC) --quiet --target=ppc-amigaos --mode=$$mode $< >$(OUT)/os4/$$mode.h || exit 1; \
+	done
+	grep -Fq 'int APICALL (*(*GetCallback)(struct Os4IFace *Self, int index))(int, int);' $(OUT)/os4/interface.h
+	grep -Fq 'int (*GetCallback(int index))(int, int);' $(OUT)/os4/clib.h
+	grep -Fq 'void APICALL (*SetAttrs)(struct Os4IFace *Self, ...);' $(OUT)/os4/interface.h
+	grep -Fq '(*LogV)(struct Os4IFace *Self, CONST_STRPTR fmt, long * args);' $(OUT)/os4/interface.h
+	grep -Fq 'void LogV(CONST_STRPTR fmt, va_list args);' $(OUT)/os4/clib.h
+	grep -Fq 'void Log(CONST_STRPTR fmt, ...)' $(OUT)/os4/clib.h
+	grep -Fq 'void Send(...) __attribute__((linearvarargs));' $(OUT)/os4/clib.h
+	grep -Fq 'void APICALL (*Send)(struct Os4IFace *Self, ...);' $(OUT)/os4/interface.h
+	grep -Fq 'IOs4->Send(__VA_ARGS__)' $(OUT)/os4/macros.h
+	grep -Fq '#define SetAttrs(...)' $(OUT)/os4/macros.h
+	grep -Fq 'IOs4->SetAttrs(__VA_ARGS__)' $(OUT)/os4/macros.h
+	grep -Fq 'define CLIB_OS4_PROTOS_H 1' $(OUT)/os4/proto.h
+	grep -Fq 'include <inline4/os4.h>' $(OUT)/os4/proto.h
+	grep -Fq 'include <ppcinline/os4.h>' $(OUT)/os4/proto.h
+	grep -Eo 'Pad[0-9]+|Setup|GetCallback|SetAttrsA|PrintA' $(OUT)/os4/interface.h | \
+	  paste -sd ' ' - | grep -Fxq 'Pad1 Setup GetCallback Pad2 Pad3 SetAttrsA PrintA Pad4'
+	$(SFDC) --quiet --target=ppc-amigaos --mode=proto nobase_lib.sfd >$(OUT)/os4/nobase.h
+	grep -Fq '#include <clib/nobase_protos.h>' $(OUT)/os4/nobase.h
+	! grep -Eq 'CLIB_NOBASE_PROTOS_H|inline4/|interfaces/' $(OUT)/os4/nobase.h
+
+# With AmigaOS 4 GCC and its SDK: make -C test check-os4-compile
+OS4_CC ?= ppc-amigaos-gcc
+OS4_CFLAGS = -Wall -Werror -pedantic-errors -O2 -I$(OUT)/os4
+
+.PHONY: check-os4-compile
+check-os4-compile: check-os4
+	cd $(OUT)/os4 && mkdir -p proto inline4 interfaces clib
+	cd $(OUT)/os4 && cp proto.h proto/os4.h && cp nobase.h proto/nobase.h
+	cd $(OUT)/os4 && cp macros.h inline4/os4.h && cp interface.h interfaces/os4.h
+	cp $(OUT)/os4/clib.h $(OUT)/os4/clib/os4_protos.h
+	$(SFDC) --quiet --target=ppc-amigaos --mode=clib nobase_lib.sfd >$(OUT)/os4/clib/nobase_protos.h
+	$(OS4_CC) $(OS4_CFLAGS) -std=c11 -fsyntax-only os4.c
+	$(OS4_CC) $(OS4_CFLAGS) -std=c11 -D_NO_INLINE -fsyntax-only os4.c
+	$(OS4_CC) $(OS4_CFLAGS) -std=c11 -D__USE_INLINE__ -S os4.c -o $(OUT)/os4/callback.s
+	grep -Eq 'li[[:space:]]+4,37$$' $(OUT)/os4/callback.s
+	grep -Eq 'li[[:space:]]+3,5$$' $(OUT)/os4/callback.s
+	grep -Eq 'li[[:space:]]+4,6$$' $(OUT)/os4/callback.s
+	set -e; for std in c99 c11 c23; do \
+	  $(OS4_CC) $(OS4_CFLAGS) -std=$$std -S os4-clib.c -o $(OUT)/os4/$$std.s; \
+	  grep -Eq 'stw[[:space:]]+3,8\(1\)' $(OUT)/os4/$$std.s; \
+	  grep -Eq 'stw[[:space:]]+4,12\(1\)' $(OUT)/os4/$$std.s; \
+	done
+	@echo "sfdc AmigaOS 4 compile test passed"

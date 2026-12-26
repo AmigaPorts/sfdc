@@ -79,12 +79,28 @@ BEGIN {
           print "\n";
           print "$comment\n";
       }
-      my $args = join (', ',@{$$prototype{'args'}});
+      my @args = @{$prototype->{args}};
+      # The SFD can give the register holding a va_list a dummy argument
+      # in the variadic form.  That argument is absent from the C API.
+      if ($classes->{target} eq 'amigaos4' &&
+          $prototype->{subtype} eq 'methodcall' &&
+          $prototype->{argtypes}[-1] eq 'va_list' && @args > 1) {
+          splice @args, -2, 1;
+      }
+      my $args = join (', ', @args);
 
       if ($args eq '') {
           $args = "void";
       }
-      print "$$prototype{'return'} $$prototype{'funcname'}($args)";
+      # A lone ellipsis still needs a variadic prototype for linearvarargs.
+      # Accept it as a GCC extension in strict C modes before C23.
+      if ($classes->{target} eq 'amigaos4' && $args eq '...') {
+          print "#if defined(__GNUC__) && !defined(__cplusplus) && __STDC_VERSION__ < 202311L\n";
+          print "__extension__\n";
+          print "#endif\n";
+      }
+      print main::rewrite_type_for_declaration ($prototype->{return},
+                                                "$prototype->{funcname}($args)");
 
       if ($$classes{'target'} eq 'morphos' &&
           $$prototype{'type'} eq 'varargs' &&

@@ -10,22 +10,6 @@ BEGIN {
     our $LAST_FUNCTION_PARAM_COUNT = 0;
     our $LAST_FUNCTION_LAST_TYPE = '';
 
-    sub rewrite_type_for_declaration {
-        my ($type, $name) = @_;
-
-        # Detect function pointer types: something like "ULONG (*)()", or
-        # "VOID (**)()" for a pointer to one
-        if ($type =~ /(.*)\(\s*(\*+)\s*\)\s*(\(.*\))/) {
-            my $ret   = $1;
-            my $stars = $2;
-            my $args  = $3;
-            return "${ret}(${stars}${name})${args}";
-        }
-
-        # Normal type
-        return "$type $name";
-    }
-
     # Map integer types narrower than a register to the LONG or ULONG
     # that fills it; anything else (pointers, LONG, structs, function
     # pointers) is returned unchanged.
@@ -460,7 +444,7 @@ EOF
             
             # Create inline wrapper function
             print "static inline $ret __${alias_name}(";
-            my @alias_decl = map { rewrite_type_for_declaration($alias_types[$_], $alias_names[$_]) } (0 .. $#alias_types);
+            my @alias_decl = map { main::rewrite_type_for_declaration($alias_types[$_], $alias_names[$_]) } (0 .. $#alias_types);
             print join(", ", @alias_decl);
             print ") {\n";
             print "    return $main_name(";
@@ -642,7 +626,7 @@ EOF
           # assignment extends them, as the amiga.lib stubs and the LONG
           # clib prototypes always did.
           my $reg_type = widen_register_type($clean_type);
-          my $decl = rewrite_type_for_declaration($reg_type, "__v$i");
+          my $decl = main::rewrite_type_for_declaration($reg_type, "__v$i");
 
           print "  register $decl __asm(\"$bind_reg\") = __p_$names[$i];\\\n";
           

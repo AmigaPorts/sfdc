@@ -1,0 +1,27 @@
+==base _Os4Base
+==basetype struct Library *
+==libname os4.library
+==include <exec/types.h>
+==include <stdarg.h>
+==include <utility/tagitem.h>
+==bias 30
+==reserve 1
+==private
+void Setup(void) ()
+==public
+int (*)(int, int) GetCallback(int index) (d0)
+==reserve 2
+void SetAttrsA(struct TagItem *tags) (a0)
+==varargs
+void SetAttrs(Tag first, ...) (a0)
+void PrintA(CONST_STRPTR fmt, APTR args) (a0,a1)
+==varargs
+void Print(CONST_STRPTR fmt, ...) (a0,a1)
+void LogV(CONST_STRPTR fmt, va_list args) (a0,a1)
+==varargs
+void Log(CONST_STRPTR fmt, long dummy, ...) (a0,a1)
+void SendV(va_list args) (a0)
+==varargs
+void Send(long dummy, ...) (a0)
+==reserve 1
+==end

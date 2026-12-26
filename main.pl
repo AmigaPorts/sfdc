@@ -446,12 +446,14 @@ sub parse_sfd ( $ ) {
     my $last_type = $type;
     my $private   = 0;
     my $bias      = 0;
+    my $reserved  = 0;
     my $version   = 1;
     my $comment   = '';
 
     my $result = {
       copyright   => 'Copyright (c) 2001 Amiga, Inc.',
       id         => '',
+      leading_reserve => 0,
       libname    => '',
       base       => '',
       basetype   => 'struct Library *',
@@ -553,6 +555,7 @@ sub parse_sfd ( $ ) {
           };
 
           /==bias\s+/ && do {
+            $reserved = 0;
             ( $bias = $_ ) =~ s/==bias\s+(.*)\s*/$1/;
             last;
           };
@@ -561,6 +564,7 @@ sub parse_sfd ( $ ) {
             ( my $reserve = $_ ) =~ s/==reserve\s+(.*)\s*/$1/;
 
             $bias += 6 * $reserve;
+            $reserved += $reserve;
             last;
           };
 
@@ -634,6 +638,10 @@ sub parse_sfd ( $ ) {
             }
           }
 #         else {
+            # Bias differences capture interior holes only.  Keep explicit
+            # reserves before the first and after the last vector as well.
+            $result->{leading_reserve} = $reserved unless $result->{prototypes};
+            $reserved = 0;
             push @{$$result{'prototypes'}}, {
                 type    => $type,
                 subtype => '',
@@ -661,6 +669,7 @@ sub parse_sfd ( $ ) {
     }
 
     close (SFD);
+    $result->{trailing_reserve} = $reserved;
 
     # Now parse the prototypes
     my $real_funcname  = '';
@@ -731,6 +740,26 @@ sub parse_sfd ( $ ) {
     return $result;
 }
 
+
+sub rewrite_type_for_declaration {
+    my ($type, $name, $qualifier) = @_;
+
+    # Detect function pointer types: something like "ULONG (*)()", or
+    # "VOID (**)()" for a pointer to one
+    if ($type =~ /(.*)\(\s*(\*+)\s*\)\s*(\(.*\))/) {
+        my $ret   = $1;
+        my $stars = $2;
+        my $args  = $3;
+        # The calling convention belongs to the method, outside the
+        # pointer to its returned callback.
+        $ret =~ s/\s*$/ $qualifier / if defined $qualifier;
+        return "${ret}(${stars}${name})${args}";
+    }
+
+    # Normal type
+    return "$type $qualifier $name" if defined $qualifier;
+    return "$type $name";
+}
 
 ### parse_proto: Parse a single function prototype  ###########################
 

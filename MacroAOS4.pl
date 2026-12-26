@@ -14,6 +14,29 @@ BEGIN {
       return $self;
     }
 
+    sub header {
+      my $self = shift;
+      my $sfd = $self->{SFD};
+      print "/* Automatically generated header (sfdc SFDC_VERSION)! Do not edit! */\n\n";
+      print "#ifndef INLINE4_$sfd->{BASENAME}_H\n";
+      print "#define INLINE4_$sfd->{BASENAME}_H\n\n";
+      print "#include <interfaces/$sfd->{headername}.h>\n\n";
+    }
+
+    sub footer {
+      my $self = shift;
+      print "#endif /* INLINE4_$self->{SFD}->{BASENAME}_H */\n";
+    }
+
+    sub function {
+      my ($self, %params) = @_;
+      my $prototype = $params{prototype};
+      my @names = InterfaceAOS4::arguments ($prototype, '___argnames');
+      $self->SUPER::function (prototype => {
+          %$prototype, ___argnames => \@names, numargs => scalar @names
+      });
+    }
+
     sub function_start {
       my $self      = shift;
       my %params    = @_;
@@ -41,12 +64,13 @@ BEGIN {
 
       if ($prototype->{type} eq 'function' ||
           $prototype->{type} eq 'varargs') {
-          print ", " unless $argnum == 0;
-          if ($argname ne '...') {
-            print "$argname";
+          if ($argname eq '...') {
+            # A printf-style call can have no trailing arguments.
+            print $argnum ? ", ##__VA_ARGS__" : "__VA_ARGS__";
           }
           else {
-            print "__VA_ARGS__";
+            print ", " unless $argnum == 0;
+            print "($argname)";
           }
       }
       else {
