@@ -1,0 +1,6 @@
+==libname nobase.resource
+==include <exec/libraries.h>
+==bias 6
+==public
+WORD ReadMask(struct Library *resource, WORD mask) (a6,d0)
+==end

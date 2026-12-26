@@ -30,9 +30,17 @@ BEGIN {
       print "#ifndef PROTO_${BASENAME}_H\n";
       print "#define PROTO_${BASENAME}_H\n";
       print "\n";
-      print "#ifndef __amigaos4__\n";
+      # Keep later clib declarations out of the inline4 macros.  Without
+      # a base there is no interface, so clib is still the only API.
+      if ($base ne '') {
+          print "#ifdef __amigaos4__\n";
+          print "# ifndef CLIB_${BASENAME}_PROTOS_H\n";
+          print "#  define CLIB_${BASENAME}_PROTOS_H 1\n";
+          print "# endif\n";
+          print "#else\n";
+      }
       print "#include <clib/${basename}_protos.h>\n";
-      print "#endif\n";
+      print "#endif\n" if $base ne '';
       print "\n";
 
       if ($base ne '') {
@@ -70,12 +78,18 @@ BEGIN {
           print "\n";
       }
 
-      print "#ifndef _NO_INLINE\n";
-      print "# if defined(__amigaos4__)\n";
-      print "#  ifdef __USE_INLINE__\n";
-      print "#   include <inline4/${header}.h>\n";
-      print "#  endif\n";
-      print "# elif defined(__GNUC__)\n";
+      if ($base ne '') {
+          print "#ifndef _NO_INLINE\n";
+          print "# if defined(__amigaos4__)\n";
+          print "#  ifdef __USE_INLINE__\n";
+          print "#   include <inline4/${header}.h>\n";
+          print "#  endif\n";
+          print "# elif defined(__GNUC__)\n";
+      }
+      else {
+          print "#if !defined(_NO_INLINE) && !defined(__amigaos4__)\n";
+          print "# if defined(__GNUC__)\n";
+      }
       print "#  ifdef __AROS__\n";
       print "#   include <defines/${header}.h>\n";
       print "#  elif defined(__MORPHOS__)\n";

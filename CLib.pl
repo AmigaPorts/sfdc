@@ -92,6 +92,13 @@ BEGIN {
       if ($args eq '') {
           $args = "void";
       }
+      # A lone ellipsis still needs a variadic prototype for linearvarargs.
+      # Accept it as a GCC extension in strict C modes before C23.
+      if ($classes->{target} eq 'amigaos4' && $args eq '...') {
+          print "#if defined(__GNUC__) && !defined(__cplusplus) && __STDC_VERSION__ < 202311L\n";
+          print "__extension__\n";
+          print "#endif\n";
+      }
       print main::rewrite_type_for_declaration ($prototype->{return},
                                                 "$prototype->{funcname}($args)");
 
