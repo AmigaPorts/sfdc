@@ -30,7 +30,9 @@ BEGIN {
       print "#ifndef PROTO_${BASENAME}_H\n";
       print "#define PROTO_${BASENAME}_H\n";
       print "\n";
+      print "#ifndef __amigaos4__\n";
       print "#include <clib/${basename}_protos.h>\n";
+      print "#endif\n";
       print "\n";
 
       if ($base ne '') {
@@ -44,11 +46,11 @@ BEGIN {
           print "#endif /* _CONST_BASES */\n";
 
           print "#ifdef __amigaos4__\n";
-          print "# include <interfaces/${basename}.h>\n";
+          print "# include <interfaces/${header}.h>\n";
           print "# ifndef __NOGLOBALIFACE__\n";
           print "   extern struct ${BaseName}IFace *I${BaseName};\n";
           print "# endif /* __NOGLOBALIFACE__*/\n";
-          print "#endif /* !__amigaos4__ */\n";
+          print "#endif /* __amigaos4__ */\n";
           print "#ifndef __NOLIBBASE__\n";
           print "  extern ${basetype}\n";
           print "# ifdef __CONSTLIBBASEDECL__\n";
@@ -64,9 +66,15 @@ BEGIN {
       }
 
       print "#ifndef _NO_INLINE\n";
-      print "# if defined(__GNUC__)\n";
+      print "# if defined(__amigaos4__)\n";
+      print "#  ifdef __USE_INLINE__\n";
+      print "#   include <inline4/${header}.h>\n";
+      print "#  endif\n";
+      print "# elif defined(__GNUC__)\n";
       print "#  ifdef __AROS__\n";
       print "#   include <defines/${header}.h>\n";
+      print "#  elif defined(__MORPHOS__)\n";
+      print "#   include <ppcinline/${header}.h>\n";
       print "#  else\n";
       print "#   include <inline/${header}.h>\n";
       print "#  endif\n";

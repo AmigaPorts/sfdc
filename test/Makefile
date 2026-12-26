@@ -14,7 +14,7 @@ ifeq ($(origin CC),default)
 CC = m68k-amigaos-gcc
 endif
 
-all: check check-headername check-fd check-compile
+all: check check-os4 check-headername check-fd check-compile
 
 # The library bases for libnix's startup code to open, one per kind of name
 AUTOOPEN_SFD = $(SFD) $(wildcard autoopen/*_lib.sfd)
@@ -172,3 +172,21 @@ clean:
 	rm -rf $(OUT)
 
 .PHONY: all check check-autoopen check-compile check-fd check-headername clean
+
+# AmigaOS 4 keeps private and reserved slots and has a separate method
+# for each varargs entry.  No cross compiler is needed for these checks.
+.PHONY: check-os4
+check-os4: os4_lib.sfd $(SFDC)
+	mkdir -p $(OUT)/os4
+	for mode in interface macros proto clib; do \
+	  $(SFDC) --quiet --target=ppc-amigaos --mode=$$mode $< >$(OUT)/os4/$$mode.h || exit 1; \
+	done
+	grep -Fq 'int (*(*GetCallback)(struct Os4IFace *Self, int index))(int, int);' $(OUT)/os4/interface.h
+	grep -Fq 'int (*GetCallback(int index))(int, int);' $(OUT)/os4/clib.h
+	grep -Fq '(*SetAttrs)(struct Os4IFace *Self, ...);' $(OUT)/os4/interface.h
+	grep -Fq '#define SetAttrs(...)' $(OUT)/os4/macros.h
+	grep -Fq 'IOs4->SetAttrs(__VA_ARGS__)' $(OUT)/os4/macros.h
+	grep -Fq 'include <inline4/os4.h>' $(OUT)/os4/proto.h
+	grep -Fq 'include <ppcinline/os4.h>' $(OUT)/os4/proto.h
+	grep -Eo 'Pad[0-9]+|Setup|GetCallback|SetAttrsA|PrintA' $(OUT)/os4/interface.h | \
+	  paste -sd ' ' - | grep -Fxq 'Pad1 Setup GetCallback Pad2 Pad3 SetAttrsA PrintA Pad4'

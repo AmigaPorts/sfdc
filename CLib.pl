@@ -84,7 +84,8 @@ BEGIN {
       if ($args eq '') {
           $args = "void";
       }
-      print "$$prototype{'return'} $$prototype{'funcname'}($args)";
+      print main::rewrite_type_for_declaration ($prototype->{return},
+                                                "$prototype->{funcname}($args)");
 
       if ($$classes{'target'} eq 'morphos' &&
           $$prototype{'type'} eq 'varargs' &&
