@@ -780,7 +780,7 @@ sub parse_proto ( $$$ ) {
 
 #	print STDERR "->" . $$prototype{'value'} . "\n";
 
-	# eliminate double spaces 
+	# eliminate double spaces
     $$prototype{'value'} =~ s/\s+/ /g;
 	# eliminate spaces befor registers
     $$prototype{'value'} =~ s/,\s+([ad][0-7])/,${1}/g;
@@ -796,7 +796,7 @@ sub parse_proto ( $$$ ) {
 #    $$prototype{'value'} =~ s/\*(\S)/\* ${1}/g;
 
 #	print STDERR "->" . $$prototype{'value'} . "\n";
-	
+
 
     # we are doing a reverse regexp match here to make the regular expression
     # substantially easier as sfd prototypes can be better matched from the back to the front

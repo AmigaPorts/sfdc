@@ -34,11 +34,11 @@ BEGIN {
       print "\n";
       print "#ifndef _INLINE_$$sfd{'BASENAME'}_H\n";
       print "#define _INLINE_$$sfd{'BASENAME'}_H\n\n";
-      
+
       print "#ifndef _PROTO_$$sfd{'BASENAME'}_H\n";
       print "#include <proto/$$sfd{'headername'}.h>\n";
       print "#endif\n\n";
-      
+
       print <<'EOF';
 /* The varargs wrappers find their arguments after the last named one, on
    the stack, so they must be real calls that IPA leaves alone.  Before
@@ -61,7 +61,7 @@ BEGIN {
 #endif
 
 EOF
-      
+
       if ($$sfd{'base'} ne '') {
           print "#ifndef $self->{BASE}\n";
           print "#define $self->{BASE} $$sfd{'base'}\n";
@@ -82,14 +82,14 @@ EOF
     # Helper: Check if a function is varargs
     sub is_varargs_function {
         my ($self, $p) = @_;
-        
+
         # Check for ==varargs directive
         return 1 if $$p{'varargs'};
-        
+
         # Check for explicit "..."
         my @names = @{$$p{'___argnames'}};
         return 1 if (@names && $names[-1] eq '...');
-        
+
         return 0;
     }
 
@@ -98,7 +98,7 @@ EOF
         my ($self, $types_ref, $names_ref) = @_;
         my @types = @$types_ref;
         my @names = @$names_ref;
-        
+
         # If the last type is '...' or last name is '...', remove it
         if (@types && $types[-1] eq '...') {
             pop @types;
@@ -108,7 +108,7 @@ EOF
             pop @types;
             pop @names;
         }
-        
+
         # Sometimes the parser creates a corrupted entry like "CONST_APTR ..., ..."
         # Check if any name is '...' and remove it
         for (my $i = 0; $i < @names; $i++) {
@@ -118,7 +118,7 @@ EOF
                 last;
             }
         }
-        
+
         return (\@types, \@names);
     }
 
@@ -138,27 +138,27 @@ EOF
         my $fname = $$p{'funcname'};
         my @types = @{$$p{'argtypes'}};
         my @names = @{$$p{'___argnames'}};
-        
+
         # Clean parameters first
         my ($clean_types, $clean_names) = $self->clean_parameters(\@types, \@names);
         @types = @$clean_types;
         @names = @$clean_names;
-        
+
         # TagList pattern: function ends with "Tags"
         if ($fname =~ /Tags$/) {
             return 'taglist';
         }
-        
+
         # Format string pattern: FPrintf, FWritef, Printf
         if ($fname =~ /^(FPrintf|FWritef|Printf)$/) {
             return 'format';
         }
-        
+
         # Multi-arg pattern: DoPkt family
         if ($fname =~ /^DoPkt\d*$/) {
             return 'multi';
         }
-        
+
         # Check if the last fixed parameter is a format string
         # (the parameter before the varargs)
         if (@types >= 1) {
@@ -167,7 +167,7 @@ EOF
                 return 'format';
             }
         }
-        
+
         # Default to taglist
         return 'taglist';
     }
@@ -180,15 +180,15 @@ EOF
         my $ret = $$p{'return'};
         my @types = @{$$p{'argtypes'}};
         my @names = @{$$p{'___argnames'}};
-        
+
         # Clean parameters - remove "..."
         my ($clean_types, $clean_names) = $self->clean_parameters(\@types, \@names);
         @types = @$clean_types;
         @names = @$clean_names;
-        
+
         my $fixed_count = scalar(@names);
         my $is_void = ($ret =~ /^(VOID|void)$/);
-        
+
         # Get the base function name
         my $taglist_fname = $LAST_FUNCTION_NAME;
         if (!$taglist_fname) {
@@ -199,7 +199,7 @@ EOF
                 $taglist_fname .= 'A';
             }
         }
-        
+
         # Determine how many fixed parameters to pass to the base function:
         # - If varargs has SAME number of fixed params as base: last fixed param is the first tag (exclude it)
         # - If varargs has FEWER fixed params than base: all fixed params are real params (include all)
@@ -207,16 +207,16 @@ EOF
         if ($fixed_count == $LAST_FUNCTION_PARAM_COUNT) {
             $pass_count = $fixed_count - 1;
         }
-        
+
         # Build parameter lists
         my @param_decl = map { "$types[$_] $names[$_]" } (0 .. $fixed_count-1);
         my @param_names = @names;
         my @pass_names = @names[0 .. $pass_count-1];
-        
+
         # The array pointer must have the type of the base function's last
         # parameter (e.g. DoGadgetMethodA takes Msg, not a TagItem list).
         my $cast = $LAST_FUNCTION_LAST_TYPE || 'CONST struct TagItem *';
-        
+
         # Get base macro name
         my $base_macro = $self->{BASE};
 
@@ -280,22 +280,22 @@ EOF
         my $ret = $$p{'return'};
         my @types = @{$$p{'argtypes'}};
         my @names = @{$$p{'___argnames'}};
-        
+
         # Clean parameters - remove any "..." entries
         my ($clean_types, $clean_names) = $self->clean_parameters(\@types, \@names);
         @types = @$clean_types;
         @names = @$clean_names;
-        
+
         my $fixed_count = scalar(@names);
         my $is_void = ($ret =~ /^(VOID|void)$/);
-        
+
         # Derive V version name
         my $v_fname = $LAST_FUNCTION_NAME;
-        
+
         # Build parameter lists
         my @param_decl = map { "$types[$_] $names[$_]" } (0 .. $fixed_count-1);
         my @param_names = @names;
-        
+
         # Get base macro name
         my $base_macro = $self->{BASE};
 
@@ -307,14 +307,14 @@ EOF
         }
         print join(", ", @param_decl);
         print ", ...)\n{\n";
-        
+
         # Get the last fixed parameter name
         my $last_fixed = $names[$fixed_count-1];
-        
+
         # With __stdargs, all parameters are on the stack: the slot after the
         # last fixed parameter is the start of the varargs.
         print "    const void *args = (const void *)(&$last_fixed + 1);\n";
-        
+
         my @call_args = @param_names;
         push @call_args, "args";
 
@@ -324,7 +324,7 @@ EOF
             print "    return __${v_fname}_base(__base, " . join(", ", @call_args) . ");\n";
         }
         print "}\n\n";
-        
+
         # Emit macro wrapper - passes base as first parameter
         print "#define $fname(";
         print join(", ", @param_names);
@@ -350,22 +350,22 @@ EOF
         my $ret = $$p{'return'};
         my @types = @{$$p{'argtypes'}};
         my @names = @{$$p{'___argnames'}};
-        
+
         # Clean parameters
         my ($clean_types, $clean_names) = $self->clean_parameters(\@types, \@names);
         @types = @$clean_types;
         @names = @$clean_names;
-        
+
         my $fixed_count = scalar(@names);
         my $is_void = ($ret =~ /^(VOID|void)$/);
-        
+
         # Build parameter lists
         my @param_decl = map { "$types[$_] $names[$_]" } (0 .. $fixed_count-1);
         my @param_names = @names;
-        
+
         # Get base macro name
         my $base_macro = $self->{BASE};
-     
+
         # Emit helper definition - base is first parameter in a6
         print "AMIGA_VA_WRAPPER_ATTR\n";
         print "static __inline__ __stdargs $ret __${fname}_va(void *const __base __asm(\"a6\")";
@@ -374,10 +374,10 @@ EOF
         }
         print join(", ", @param_decl);
         print ", ...)\n{\n";
-        
+
         print "    LONG args[5] = {0, 0, 0, 0, 0};\n";
         print "    int count = 0;\n";
-        
+
         # Get the last fixed parameter
         my $last_fixed = $names[$fixed_count-1];
         print "    const LONG *argptr = (const LONG *)&$last_fixed + 1;\n";
@@ -386,17 +386,17 @@ EOF
         print "        args[count++] = *argptr++;\n";
         print "    }\n";
         print "    \n";
-        
+
         my @call_args = @param_names;
         push @call_args, "args[0], args[1], args[2], args[3], args[4]";
-        
+
         if ($is_void) {
             print "    DoPkt(" . join(", ", @call_args) . ");\n";
         } else {
             print "    return DoPkt(" . join(", ", @call_args) . ");\n";
         }
         print "}\n\n";
-        
+
         # Emit macro wrapper
         print "#define $fname(";
         print join(", ", @param_names);
@@ -421,27 +421,27 @@ EOF
         my @aliases = @{$$p{'aliases'} // []};
         my $main_name = $$p{'funcname'};
         my $ret = $$p{'return'};
-        
+
         return unless @aliases;
-        
+
         foreach my $alias (@aliases) {
             my $alias_name = $$alias{'funcname'};
             my @alias_types = @{$$alias{'argtypes'}};
             my @alias_names = @{$$alias{'___argnames'}};
             my @alias_regs = @{$$alias{'regs'}};
-            
+
             # Clean alias parameters too
             my ($clean_types, $clean_names) = $self->clean_parameters(\@alias_types, \@alias_names);
             @alias_types = @$clean_types;
             @alias_names = @$clean_names;
-            
+
             # Create macro redirect
             print "#define $alias_name(";
             print join(", ", @alias_names);
             print ") $main_name(";
             print join(", ", @alias_names);
             print ")\n";
-            
+
             # Create inline wrapper function
             print "static inline $ret __${alias_name}(";
             my @alias_decl = map { main::rewrite_type_for_declaration($alias_types[$_], $alias_names[$_]) } (0 .. $#alias_types);
@@ -483,7 +483,7 @@ EOF
           die "$fname: varargs with the base passed in a6 is not supported\n"
               if $explicit_base;
           my $pattern = $self->detect_varargs_pattern($p);
-          
+
           if ($pattern eq 'taglist') {
               $self->generate_taglist_varargs(%params);
           } elsif ($pattern eq 'format') {
@@ -493,7 +493,7 @@ EOF
           } else {
               $self->generate_taglist_varargs(%params);
           }
-          
+
           $self->generate_aliases(%params);
           return;
       }
@@ -539,7 +539,7 @@ EOF
           my $clean_type = $types[$i];
           $clean_type =~ s/^\s*(const|CONST)\s+//;
           $clean_type =~ s/^CONST_//;
-          
+
           # For function pointer types, use void * to avoid declaration syntax issues
           if ($clean_type =~ /\(\s*\*+\s*\)\s*\(/) {
               print "  void *__p_$names[$i] = (void *)($names[$i]);\\\n";
@@ -559,32 +559,32 @@ EOF
       }
 
       my %used_regs = ();
-      
+
       # Check if any parameter uses a multi-register type
       my $uses_d1_for_param = 0;
       my $uses_a1_for_param = 0;
-      
+
       my $uses_d1_for_return = 0;
       if ($self->is_multi_register_type($ret)) {
 		$uses_d1_for_return = 1;
 	  }
-      
+
       for my $i (0 .. $#types) {
           my $r = $regs[$i];
           next unless defined $r && $r ne '';
-          
+
           my $bind_reg =
               ($r eq 'a5')               ? 'd7' :
               ($r eq 'a4' && $forced_a4 == 2) ? 'd6' :
                                                 $r;
-          
+
           # Check if this register uses a multi-register type
-          if (($bind_reg eq 'd0' || $bind_reg eq 'd1') && 
+          if (($bind_reg eq 'd0' || $bind_reg eq 'd1') &&
               $self->is_multi_register_type($types[$i])) {
               $uses_d1_for_param = 1;
           }
-          
-          if (($bind_reg eq 'a0' || $bind_reg eq 'a1') && 
+
+          if (($bind_reg eq 'a0' || $bind_reg eq 'a1') &&
               $self->is_multi_register_type($types[$i])) {
               $uses_a1_for_param = 1;
           }
@@ -629,27 +629,27 @@ EOF
           my $decl = main::rewrite_type_for_declaration($reg_type, "__v$i");
 
           print "  register $decl __asm(\"$bind_reg\") = __p_$names[$i];\\\n";
-          
+
           $used_regs{$bind_reg} = 1;
       }
 
       my @clobbers = ("fp0", "fp1", "cc", "memory");
-      
+
       # d0 is only clobbered if void (no return value)
       if ($is_void && !$used_regs{'d0'}) {
           push @clobbers, "d0";
       }
-      
+
       # d1 is clobbered if not used as a parameter AND not used by a multi-register type
       if (!$used_regs{'d1'} && !$uses_d1_for_param && !$uses_d1_for_return) {
           push @clobbers, "d1";
       }
-      
+
       # a0 is clobbered if not used as a parameter
       if (!$used_regs{'a0'}) {
           push @clobbers, "a0";
       }
-      
+
       # a1 is clobbered if not used as a parameter AND not used by a multi-register type
       if (!$used_regs{'a1'} && !$uses_a1_for_param) {
           push @clobbers, "a1";
@@ -668,7 +668,7 @@ EOF
       if (!$is_void) {
           push @outputs, "\"=d\"(__v_ret)";
       }
-      
+
       # For each parameter
       for my $i (0 .. $#types) {
           my $r = $regs[$i];
@@ -687,7 +687,7 @@ EOF
 
           # Check if this is a clobberable register (d0, d1, a0, a1)
           my $is_clobberable = ($bind_reg =~ /^(d0|d1|a0|a1)$/);
-          
+
           if ($is_clobberable) {
               # If the return value is in it too, it's an input
               # (the return value is a separate output)
@@ -703,7 +703,7 @@ EOF
               push @inputs, "\"$c\"(__v$i)";
           }
       }
-      
+
       # If d0 is multi-register (DOUBLE) and we have a return value,
       # add dummy d1 output if d1 isn't already used as a parameter or
       # part of the return value: gcc takes a dummy output for dead
@@ -736,7 +736,7 @@ EOF
 
       # outputs
       my @all_outputs = @outputs;
-      
+
       if (@all_outputs) {
           print "                   : " . join(", ", @all_outputs) . "\\\n";
       } else {
@@ -775,7 +775,7 @@ EOF
       print join(", ", @names);
       print ");\\\n";
       print "})\n\n";
-      
+
       $self->generate_aliases(%params);
     }
 }

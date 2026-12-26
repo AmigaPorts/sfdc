@@ -72,7 +72,7 @@ BEGIN {
           print "  ${base}\n";
 		  print "# ifdef __SEGMENTLIBBASEDECL__\n";
           print " __SEGMENTLIBBASEDECL__\n";
-          print "# endif /* __SEGMENTLIBBASEDECL__ */\n";          
+          print "# endif /* __SEGMENTLIBBASEDECL__ */\n";
           print ";\n";
           print "#endif /* !__NOLIBBASE__ */\n";
           print "\n";
