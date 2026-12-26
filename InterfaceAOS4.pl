@@ -69,8 +69,11 @@ BEGIN {
       my ($self, %params) = @_;
       my $prototype = $params{prototype};
       my $sfd = $self->{SFD};
-      my $args = join (', ', "struct $sfd->{BaseName}IFace *Self",
-                       arguments ($prototype, 'args'));
+      my @args = arguments ($prototype, 'args');
+      # As in idltool, a va_list parameter in the interface is a pointer
+      # to the linear argument list, not the C compiler's va_list.
+      s/^va_list\s+/long * / for @args;
+      my $args = join (', ', "struct $sfd->{BaseName}IFace *Self", @args);
       print "  APICALL ", main::rewrite_type_for_declaration (
           $prototype->{return}, "(*$prototype->{funcname})($args)"), ";\n";
     }

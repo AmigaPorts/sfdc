@@ -46,6 +46,11 @@ BEGIN {
           print "#endif /* _CONST_BASES */\n";
 
           print "#ifdef __amigaos4__\n";
+          # An SFD include may itself include this proto header.  Make
+          # its types available before expanding interface or inline4.
+          foreach my $inc (@{$sfd->{includes}}) {
+              print "# include $inc\n";
+          }
           print "# include <interfaces/${header}.h>\n";
           print "# ifndef __NOGLOBALIFACE__\n";
           print "   extern struct ${BaseName}IFace *I${BaseName};\n";

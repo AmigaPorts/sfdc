@@ -2,6 +2,7 @@
 ==basetype struct Library *
 ==libname os4.library
 ==include <exec/types.h>
+==include <stdarg.h>
 ==include <utility/tagitem.h>
 ==bias 30
 ==reserve 1
@@ -16,5 +17,8 @@ void SetAttrs(Tag first, ...) (a0)
 void PrintA(CONST_STRPTR fmt, APTR args) (a0,a1)
 ==varargs
 void Print(CONST_STRPTR fmt, ...) (a0,a1)
+void LogV(CONST_STRPTR fmt, va_list args) (a0,a1)
+==varargs
+void Log(CONST_STRPTR fmt, long dummy, ...) (a0,a1)
 ==reserve 1
 ==end

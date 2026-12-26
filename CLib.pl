@@ -79,7 +79,15 @@ BEGIN {
           print "\n";
           print "$comment\n";
       }
-      my $args = join (', ',@{$$prototype{'args'}});
+      my @args = @{$prototype->{args}};
+      # The SFD can give the register holding a va_list a dummy argument
+      # in the variadic form.  That argument is absent from the C API.
+      if ($classes->{target} eq 'amigaos4' &&
+          $prototype->{subtype} eq 'methodcall' &&
+          $prototype->{argtypes}[-1] eq 'va_list' && @args > 2) {
+          splice @args, -2, 1;
+      }
+      my $args = join (', ', @args);
 
       if ($args eq '') {
           $args = "void";
