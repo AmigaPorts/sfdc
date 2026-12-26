@@ -20,6 +20,7 @@ sfdc [options] file1.sfd [file2.sfd ...]
     --libprefix=PREFIX      Prefix for library functions
     --sdi                   SDI header compatibility mode
     --man                   Show full manual page and exit
+    --maxver=VER            Limit functions by version
     --mode=MODE             What to do
     --output=FILE -o FILE   Where to store the output
     --quiet -q              Be quiet
@@ -88,6 +89,12 @@ are generated to be used in a SDI compatible environment.
 =item B<--man>
 
 Show the complete manual page and exit.
+
+
+=item B<--maxver>
+
+Set maximum version for output. Only include functions that are
+available up to the specified version skipping later additions.
 
 
 =item B<--mode>

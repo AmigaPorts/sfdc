@@ -200,6 +200,7 @@ my $libprefix  = '';
 my $sdi        = '0';
 my $addvectors = 'none';
 my $man        = '0';
+my $maxver     = 0;
 my $mode       = 'verify';
 my $output     = '-';
 my $quiet      = '0';
@@ -213,12 +214,13 @@ GetOptions ('addvectors=s' => \$addvectors,
             'libarg=s'     => \$libarg,
             'libprefix=s'  => \$libprefix,
             'sdi'          => \$sdi,
-          'man'          => \$man,
-          'mode=s'       => \$mode,
-          'output|o=s'   => \$output,
-          'quiet|q'      => \$quiet,
-          'target=s'     => \$target,
-          'version|v'    => \$version) or exit 10;
+            'man'          => \$man,
+            'maxver=i'     => \$maxver,
+            'mode=s'       => \$mode,
+            'output|o=s'   => \$output,
+            'quiet|q'      => \$quiet,
+            'target=s'     => \$target,
+            'version|v'    => \$version) or exit 10;
 
 if ($version) {
     print STDERR "sfdc SFDC_VERSION (SFDC_DATE)\n";
@@ -395,6 +397,10 @@ for my $i ( 0 .. $#ARGV ) {
           next;
       }
 
+      if ($maxver > 0 && $$prototype{'version'} > $maxver) {
+          next;
+      }
+
       if (!defined ($funcname) || will_close_output ($sfd, $funcname) != 0) {
           $obj->footer ();
       }
@@ -402,6 +408,7 @@ for my $i ( 0 .. $#ARGV ) {
       if ($j > $num) {
           last;
       }
+
       if (open_output ($sfd, $funcname) != 0) {
           $obj->header ();
       }
