@@ -11,7 +11,15 @@ BEGIN {
       my $self   = {};
       $self->{SFD}      = $params{'sfd'};
       $self->{PROTO}    = $params{'proto'};
-      $self->{LIBPROTO} = $params{'libproto'};
+      if ($params{'proto'}) {
+          $self->{HEADER} = 'GATEPROTO';
+      }
+      elsif ($params{'libproto'}) {
+          $self->{HEADER} = 'LIBPROTO';
+      }
+      else {
+          $self->{HEADER} = '';
+      }
       bless ($self, $class);
       return $self;
     }
@@ -19,23 +27,15 @@ BEGIN {
     sub header {
       my $self = shift;
       my $sfd  = $self->{SFD};
+      my $file = $self->{HEADER} eq '' ? 'gatestubs' : 'header';
 
-      if ($self->{PROTO}) {
-          print "/* Automatically generated header (sfdc SFDC_VERSION)! Do not edit! */\n";
-          print "\n";
-          print "#ifndef _GATEPROTO_$$sfd{'BASENAME'}_H\n";
-          print "#define _GATEPROTO_$$sfd{'BASENAME'}_H\n";
-      }
-      elsif ($self->{LIBPROTO}) {
-          print "/* Automatically generated header (sfdc SFDC_VERSION)! Do not edit! */\n";
-          print "\n";
-          print "#ifndef _LIBPROTO_$$sfd{'BASENAME'}_H\n";
-          print "#define _LIBPROTO_$$sfd{'BASENAME'}_H\n";
-      }
-      else {
-          print "/* Automatically generated gatestubs (sfdc SFDC_VERSION)! Do not edit! */\n";
-      }
+      print "/* Automatically generated $file (sfdc SFDC_VERSION)! Do not edit! */\n";
       print "\n";
+      if ($self->{HEADER} ne '') {
+          print "#ifndef _$self->{HEADER}_$$sfd{'BASENAME'}_H\n";
+          print "#define _$self->{HEADER}_$$sfd{'BASENAME'}_H\n";
+          print "\n";
+      }
 
       foreach my $inc (@{$$sfd{'includes'}}) {
           print "#include $inc\n";
@@ -45,9 +45,11 @@ BEGIN {
           print "typedef $td;\n";
       }
 
-      print "\n";
-      print "#define _sfdc_strarg(a) _sfdc_strarg2(a)\n";
-      print "#define _sfdc_strarg2(a) #a\n";
+      if ($self->{HEADER} eq '') {
+          print "\n";
+          print "#define _sfdc_strarg(a) _sfdc_strarg2(a)\n";
+          print "#define _sfdc_strarg2(a) #a\n";
+      }
 
       print "\n";
       print "#ifdef __cplusplus\n";
@@ -78,12 +80,12 @@ BEGIN {
       elsif ($prototype->{type} eq 'cfunction') {
           $self->function_proto (prototype => $prototype);
 
-          if (!$self->{LIBPROTO}) {
+          if ($self->{HEADER} ne 'LIBPROTO') {
             print_gateproto ($sfd, $prototype);
             print ";\n\n";
           }
 
-          if (!$self->{PROTO} && !$self->{LIBPROTO}) {
+          if ($self->{HEADER} eq '') {
             print "__asm(\".globl \" _sfdc_strarg(" .
                 "$gateprefix$prototype->{funcname}) );\n";
             print "__asm(\".type  \" _sfdc_strarg(" .
@@ -110,13 +112,9 @@ BEGIN {
       print "}\n";
       print "#endif /* __cplusplus */\n";
 
-      if ($self->{PROTO}) {
+      if ($self->{HEADER} ne '') {
           print "\n";
-          print "#endif /* _GATEPROTO_$$sfd{'BASENAME'}_H */\n";
-      }
-      elsif ($self->{LIBPROTO}) {
-          print "\n";
-          print "#endif /* _LIBPROTO_$$sfd{'BASENAME'}_H */\n";
+          print "#endif /* _$self->{HEADER}_$$sfd{'BASENAME'}_H */\n";
       }
     }
 
@@ -135,7 +133,7 @@ BEGIN {
           else {
             print_libproto($sfd, $prototype);
           }
-          print ";\n\n";
+          print ";\n";
       }
     }
 
@@ -145,20 +143,20 @@ BEGIN {
       my $prototype = $params{'prototype'};
       my $sfd       = $self->{SFD};
 
-      if (!$self->{LIBPROTO}) {
+      if ($self->{HEADER} ne 'LIBPROTO') {
           print_gateproto ($sfd, $prototype);
       }
       if ($self->{PROTO}) {
           print ";\n";
       }
-      elsif (!$self->{LIBPROTO}) {
+      elsif ($self->{HEADER} ne 'LIBPROTO') {
           print "\n";
           print "{\n";
           print "  return $libprefix$prototype->{funcname}(";
 
           if ($libarg eq 'first' && !$prototype->{nb}) {
             print "_base";
-            print $prototype->{numargs} > 0 ? ", " : "";
+            print ", " if $prototype->{numargs} > 0;
           }
       }
     }
@@ -166,24 +164,24 @@ BEGIN {
     sub function_arg {
       my $self      = shift;
 
-      if (!$self->{PROTO} && !$self->{LIBPROTO}) {
+      if ($self->{HEADER} eq '') {
           my %params    = @_;
           my $argname   = $params{'argname'};
           my $argnum    = $params{'argnum'};
 
-          print $argnum > 0 ? ", " : "";
+          print ", " if $argnum > 0;
           print $argname;
       }
     }
 
     sub function_end {
       my $self      = shift;
-      if (!$self->{PROTO} && !$self->{LIBPROTO}) {
+      if ($self->{HEADER} eq '') {
           my %params    = @_;
           my $prototype = $params{'prototype'};
           my $sfd       = $self->{SFD};
           if ($libarg eq 'last' && !$prototype->{nb}) {
-            print $prototype->{numargs} > 0 ? ", " : "";
+            print ", " if $prototype->{numargs} > 0;
             print "_base";
           }
           print ");\n";
@@ -234,7 +232,7 @@ BEGIN {
 
       if ($libarg eq 'first' && !$prototype->{nb}) {
           print "$sfd->{basetype} _base";
-          print $prototype->{numargs} > 0 ? ", " : "";
+          print ", " if $prototype->{numargs} > 0;
       }
 
       for my $i (0 .. $prototype->{numargs} - 1 ) {
@@ -249,12 +247,12 @@ BEGIN {
           $argdef =~ s/\(\*+\)/\(\*$argname\)/g;
         }
 
-        print $i > 0 ? ", " : "";
+        print ", " if $i > 0;
         print "$argdef";
       }
 
       if ($libarg eq 'last' && !$prototype->{nb}) {
-          print $prototype->{numargs} > 0 ? ", " : "";
+          print ", " if $prototype->{numargs} > 0;
           print "$sfd->{basetype} _base";
       }
 

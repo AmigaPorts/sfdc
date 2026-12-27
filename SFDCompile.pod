@@ -20,6 +20,7 @@ sfdc [options] file1.sfd [file2.sfd ...]
     --libprefix=PREFIX      Prefix for library functions
     --sdi                   SDI header compatibility mode
     --man                   Show full manual page and exit
+    --maxver=VER            Limit functions by version
     --mode=MODE             What to do
     --output=FILE -o FILE   Where to store the output
     --quiet -q              Be quiet
@@ -90,6 +91,12 @@ are generated to be used in a SDI compatible environment.
 Show the complete manual page and exit.
 
 
+=item B<--maxver>
+
+Set maximum version for output. Only include functions that are
+available up to the specified version skipping later additions.
+
+
 =item B<--mode>
 
 Instructs F<sfdc> what to do. F<sfdc> can handle the
@@ -128,6 +135,7 @@ Generate a list of function names suitable for inclusion in a library
 function table. By defining the preprocessor symbol
 B<__SFDC_FUNCTABLE_M68K__>, the list of functions will be modified so
 it's suitable for AmigaOS 4's m68k function table.
+
 =item B<gateproto>
 
 Generate a prototype header file for library gate stubs. Useful for
@@ -169,6 +177,7 @@ Generate a header file containing F<gcc> specific preprocessor macros,
 similar to F<fd2inline>'s B<--new> switch. For AROS targets, it
 generates a file suitable to be placed in the F<Include/defines/>
 directory.
+
 =item B<proto>
 
 Generate header file to be placed in F<Include/proto/> that includes

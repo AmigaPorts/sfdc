@@ -152,13 +152,13 @@ BEGIN {
 
             if ($libarg eq 'first' && !$prototype->{nb}) {
                 print "($sfd->{basetype}) _iface->Data.LibBase";
-                print $prototype->{numargs} > 0 ? ", " : "";
+                print ", " if $prototype->{numargs} > 0;
             }
 
             print join (', ', @{$prototype->{___argnames}});
 
             if ($libarg eq 'last' && !$prototype->{nb}) {
-                print $prototype->{numargs} > 0 ? ", " : "";
+                print ", " if $prototype->{numargs} > 0;
                 print "($sfd->{basetype}) _iface->Data.LibBase";
             }
           }
@@ -188,7 +188,7 @@ BEGIN {
 
             if ($libarg eq 'first' && !$prototype->{nb}) {
                 print "($sfd->{basetype}) _iface->Data.LibBase";
-                print $prototype->{numargs} > 0 ? ", " : "";
+                print ", " if $prototype->{numargs} > 0;
             }
 
             for (my $i = 0; $i <= $na; ++$i) {
@@ -198,7 +198,7 @@ BEGIN {
             print "va_getlinearva (_va, " .
                 "$prototype->{argtypes}[$prototype->{numargs}-1])";
             if ($libarg eq 'last' && !$prototype->{nb}) {
-                print $prototype->{numargs} > 0 ? ", " : "";
+                print ", " if $prototype->{numargs} > 0;
                 print "($sfd->{basetype}) _iface->Data.LibBase";
             }
           }

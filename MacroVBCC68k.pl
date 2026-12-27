@@ -101,10 +101,10 @@ BEGIN {
       {
         my $reg = $$prototype{'regs'}[$arg];
         my $type = $$prototype{'argtypes'}[$arg];
-        # make sure registers are in dn/dn format (assumes they either occur in dn-dn or dn/dn depending on inopu sfd file formattng
+        # make sure registers are in dn/dn format (assumes they either occur in dn-dn or dn/dn depending on input sfd file formatting
         $reg =~ s/-/\//g;
         # check for some possible 64bit types and fix registers if possible
-        # first verify that it's not pointer the regsister isn;t an adress register and a register pair
+        # first verify that it's not pointer, the regsister isn't an address register and a register pair
         # isn't already defined.
         if(($type !~ m/\*/) && ($reg !~ m/^a.*|^d\d\/d\d$/))
         {
@@ -115,7 +115,7 @@ BEGIN {
             $reg .= "/d" . ($regnum + 1);
           }
         }
-        # if a register pair makde sure it's even aligned.
+        # if a register pair make sure it's even aligned.
         if($reg =~ m/^d(\d)\/d\d$/)
         {
           my $regnum = $1;

@@ -25,7 +25,7 @@ use warnings;
 use IO::Handle;
 use Getopt::Long;
 
-# The default AmigaOS GG installation of does not seem to include
+# The default AmigaOS GG installation of perl does not seem to include
 # Pod::Usage, so we have to provide a fallback. Ugly, but it works and
 # that's what counts.
 
@@ -200,6 +200,7 @@ my $libprefix  = '';
 my $sdi        = '0';
 my $addvectors = 'none';
 my $man        = '0';
+my $maxver     = 0;
 my $mode       = 'verify';
 my $output     = '-';
 my $quiet      = '0';
@@ -213,12 +214,13 @@ GetOptions ('addvectors=s' => \$addvectors,
             'libarg=s'     => \$libarg,
             'libprefix=s'  => \$libprefix,
             'sdi'          => \$sdi,
-          'man'          => \$man,
-          'mode=s'       => \$mode,
-          'output|o=s'   => \$output,
-          'quiet|q'      => \$quiet,
-          'target=s'     => \$target,
-          'version|v'    => \$version) or exit 10;
+            'man'          => \$man,
+            'maxver=i'     => \$maxver,
+            'mode=s'       => \$mode,
+            'output|o=s'   => \$output,
+            'quiet|q'      => \$quiet,
+            'target=s'     => \$target,
+            'version|v'    => \$version) or exit 10;
 
 if ($version) {
     print STDERR "sfdc SFDC_VERSION (SFDC_DATE)\n";
@@ -248,7 +250,7 @@ if ($#ARGV < 0) {
 
 $mode = lc $mode;
 
-if (!($mode =~ /^(autoopen|clib|dump|fd|functable|libproto|lvo|lvolib|interface|macros|gcc-inline|proto|pragmas|stubs|gateproto|gatestubs|verify)$/)) {
+if (!($mode =~ /^(autoopen|clib|dump|fd|functable|libproto|lvo|lvolib|interface|macros|proto|pragmas|stubs|gateproto|gatestubs|verify)$/)) {
     pod2usage (-message => "Unknown mode specified. Use --help for a list.",
              -verbose => 0,
              -exitval => 10);
@@ -344,11 +346,6 @@ for my $i ( 0 .. $#ARGV ) {
           last;
       };
 
-      /^gcc-inline$/ && do {
-          $obj = $$classes{'gcc-inline'}->new( sfd => $sfd );
-          last;
-      };
-
       /^proto$/ && do {
           $obj = Proto->new( sfd => $sfd );
           last;
@@ -400,6 +397,10 @@ for my $i ( 0 .. $#ARGV ) {
           next;
       }
 
+      if ($maxver > 0 && $$prototype{'version'} > $maxver) {
+          next;
+      }
+
       if (!defined ($funcname) || will_close_output ($sfd, $funcname) != 0) {
           $obj->footer ();
       }
@@ -407,6 +408,7 @@ for my $i ( 0 .. $#ARGV ) {
       if ($j > $num) {
           last;
       }
+
       if (open_output ($sfd, $funcname) != 0) {
           $obj->header ();
       }
@@ -436,7 +438,7 @@ exit 0;
 ###############################################################################
 
 
-### parse_sfd: Parse a SFD file hand return a hash record #####################
+### parse_sfd: Parse an SFD file and return a hash record #####################
 
 sub parse_sfd ( $ ) {
     my $file = shift;
@@ -780,9 +782,9 @@ sub parse_proto ( $$$ ) {
 
 #	print STDERR "->" . $$prototype{'value'} . "\n";
 
-	# eliminate double spaces 
+	# eliminate double spaces
     $$prototype{'value'} =~ s/\s+/ /g;
-	# eliminate spaces befor registers
+	# eliminate spaces before registers
     $$prototype{'value'} =~ s/,\s+([ad][0-7])/,${1}/g;
 	# eliminate spaces after opening brackets
     $$prototype{'value'} =~ s/\(\s+([^,)]+)/\(${1}/g;
@@ -796,7 +798,7 @@ sub parse_proto ( $$$ ) {
 #    $$prototype{'value'} =~ s/\*(\S)/\* ${1}/g;
 
 #	print STDERR "->" . $$prototype{'value'} . "\n";
-	
+
 
     # we are doing a reverse regexp match here to make the regular expression
     # substantially easier as sfd prototypes can be better matched from the back to the front
