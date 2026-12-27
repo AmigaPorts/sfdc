@@ -11,7 +11,6 @@ BEGIN {
       my $self   = {};
       $self->{SFD}      = $params{'sfd'};
       $self->{PROTO}    = $params{'proto'};
-      $self->{LIBPROTO} = $params{'libproto'};
       if ($params{'proto'}) {
           $self->{HEADER} = 'GATEPROTO';
       }
@@ -46,9 +45,11 @@ BEGIN {
           print "typedef $td;\n";
       }
 
-      print "\n";
-      print "#define _sfdc_strarg(a) _sfdc_strarg2(a)\n";
-      print "#define _sfdc_strarg2(a) #a\n";
+      if ($self->{HEADER} eq '') {
+          print "\n";
+          print "#define _sfdc_strarg(a) _sfdc_strarg2(a)\n";
+          print "#define _sfdc_strarg2(a) #a\n";
+      }
 
       print "\n";
       print "#ifdef __cplusplus\n";
@@ -79,12 +80,12 @@ BEGIN {
       elsif ($prototype->{type} eq 'cfunction') {
           $self->function_proto (prototype => $prototype);
 
-          if (!$self->{LIBPROTO}) {
+          if ($self->{HEADER} ne 'LIBPROTO') {
             print_gateproto ($sfd, $prototype);
             print ";\n\n";
           }
 
-          if (!$self->{PROTO} && !$self->{LIBPROTO}) {
+          if ($self->{HEADER} eq '') {
             print "__asm(\".globl \" _sfdc_strarg(" .
                 "$gateprefix$prototype->{funcname}) );\n";
             print "__asm(\".type  \" _sfdc_strarg(" .
@@ -142,13 +143,13 @@ BEGIN {
       my $prototype = $params{'prototype'};
       my $sfd       = $self->{SFD};
 
-      if (!$self->{LIBPROTO}) {
+      if ($self->{HEADER} ne 'LIBPROTO') {
           print_gateproto ($sfd, $prototype);
       }
       if ($self->{PROTO}) {
           print ";\n";
       }
-      elsif (!$self->{LIBPROTO}) {
+      elsif ($self->{HEADER} ne 'LIBPROTO') {
           print "\n";
           print "{\n";
           print "  return $libprefix$prototype->{funcname}(";
@@ -163,7 +164,7 @@ BEGIN {
     sub function_arg {
       my $self      = shift;
 
-      if (!$self->{PROTO} && !$self->{LIBPROTO}) {
+      if ($self->{HEADER} eq '') {
           my %params    = @_;
           my $argname   = $params{'argname'};
           my $argnum    = $params{'argnum'};
@@ -175,7 +176,7 @@ BEGIN {
 
     sub function_end {
       my $self      = shift;
-      if (!$self->{PROTO} && !$self->{LIBPROTO}) {
+      if ($self->{HEADER} eq '') {
           my %params    = @_;
           my $prototype = $params{'prototype'};
           my $sfd       = $self->{SFD};
