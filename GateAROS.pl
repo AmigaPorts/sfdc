@@ -126,12 +126,12 @@ BEGIN {
 
           if ($libarg eq 'first' && !$prototype->{nb}) {
             print "_base";
-            print $prototype->{numargs} > 0 ? ", " : "";
+            print ", " if $prototype->{numargs} > 0;
           }
 
           print join (', ', @{$prototype->{___argnames}});
           if ($libarg eq 'last' && !$prototype->{nb}) {
-            print $prototype->{numargs} > 0 ? ", " : "";
+            print ", " if $prototype->{numargs} > 0;
             print "_base";
           }
           print ");\n";

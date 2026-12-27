@@ -158,7 +158,7 @@ BEGIN {
 
           if ($libarg eq 'first' && !$prototype->{nb}) {
             print "_base";
-            print $prototype->{numargs} > 0 ? ", " : "";
+            print ", " if $prototype->{numargs} > 0;
           }
       }
     }
@@ -171,7 +171,7 @@ BEGIN {
           my $argname   = $params{'argname'};
           my $argnum    = $params{'argnum'};
 
-          print $argnum > 0 ? ", " : "";
+          print ", " if $argnum > 0;
           print $argname;
       }
     }
@@ -183,7 +183,7 @@ BEGIN {
           my $prototype = $params{'prototype'};
           my $sfd       = $self->{SFD};
           if ($libarg eq 'last' && !$prototype->{nb}) {
-            print $prototype->{numargs} > 0 ? ", " : "";
+            print ", " if $prototype->{numargs} > 0;
             print "_base";
           }
           print ");\n";
@@ -234,7 +234,7 @@ BEGIN {
 
       if ($libarg eq 'first' && !$prototype->{nb}) {
           print "$sfd->{basetype} _base";
-          print $prototype->{numargs} > 0 ? ", " : "";
+          print ", " if $prototype->{numargs} > 0;
       }
 
       for my $i (0 .. $prototype->{numargs} - 1 ) {
@@ -249,12 +249,12 @@ BEGIN {
           $argdef =~ s/\(\*+\)/\(\*$argname\)/g;
         }
 
-        print $i > 0 ? ", " : "";
+        print ", " if $i > 0;
         print "$argdef";
       }
 
       if ($libarg eq 'last' && !$prototype->{nb}) {
-          print $prototype->{numargs} > 0 ? ", " : "";
+          print ", " if $prototype->{numargs} > 0;
           print "$sfd->{basetype} _base";
       }
 
