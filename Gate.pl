@@ -133,7 +133,7 @@ BEGIN {
           else {
             print_libproto($sfd, $prototype);
           }
-          print ";\n\n";
+          print ";\n";
       }
     }
 
