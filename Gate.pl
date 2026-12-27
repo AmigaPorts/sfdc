@@ -12,6 +12,15 @@ BEGIN {
       $self->{SFD}      = $params{'sfd'};
       $self->{PROTO}    = $params{'proto'};
       $self->{LIBPROTO} = $params{'libproto'};
+      if ($params{'proto'}) {
+          $self->{HEADER} = 'GATEPROTO';
+      }
+      elsif ($params{'libproto'}) {
+          $self->{HEADER} = 'LIBPROTO';
+      }
+      else {
+          $self->{HEADER} = '';
+      }
       bless ($self, $class);
       return $self;
     }
@@ -19,23 +28,15 @@ BEGIN {
     sub header {
       my $self = shift;
       my $sfd  = $self->{SFD};
+      my $file = $self->{HEADER} eq '' ? 'gatestubs' : 'header';
 
-      if ($self->{PROTO}) {
-          print "/* Automatically generated header (sfdc SFDC_VERSION)! Do not edit! */\n";
-          print "\n";
-          print "#ifndef _GATEPROTO_$$sfd{'BASENAME'}_H\n";
-          print "#define _GATEPROTO_$$sfd{'BASENAME'}_H\n";
-      }
-      elsif ($self->{LIBPROTO}) {
-          print "/* Automatically generated header (sfdc SFDC_VERSION)! Do not edit! */\n";
-          print "\n";
-          print "#ifndef _LIBPROTO_$$sfd{'BASENAME'}_H\n";
-          print "#define _LIBPROTO_$$sfd{'BASENAME'}_H\n";
-      }
-      else {
-          print "/* Automatically generated gatestubs (sfdc SFDC_VERSION)! Do not edit! */\n";
-      }
+      print "/* Automatically generated $file (sfdc SFDC_VERSION)! Do not edit! */\n";
       print "\n";
+      if ($self->{HEADER} ne '') {
+          print "#ifndef _$self->{HEADER}_$$sfd{'BASENAME'}_H\n";
+          print "#define _$self->{HEADER}_$$sfd{'BASENAME'}_H\n";
+          print "\n";
+      }
 
       foreach my $inc (@{$$sfd{'includes'}}) {
           print "#include $inc\n";
@@ -110,13 +111,9 @@ BEGIN {
       print "}\n";
       print "#endif /* __cplusplus */\n";
 
-      if ($self->{PROTO}) {
+      if ($self->{HEADER} ne '') {
           print "\n";
-          print "#endif /* _GATEPROTO_$$sfd{'BASENAME'}_H */\n";
-      }
-      elsif ($self->{LIBPROTO}) {
-          print "\n";
-          print "#endif /* _LIBPROTO_$$sfd{'BASENAME'}_H */\n";
+          print "#endif /* _$self->{HEADER}_$$sfd{'BASENAME'}_H */\n";
       }
     }
 
