@@ -397,7 +397,8 @@ for my $i ( 0 .. $#ARGV ) {
           next;
       }
 
-      if ($maxver > 0 && $$prototype{'version'} > $maxver) {
+      if (defined ($funcname) &&
+          $maxver > 0 && $$prototype{'version'} > $maxver) {
           next;
       }
 
