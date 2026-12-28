@@ -208,8 +208,18 @@ check-os4: os4_lib.sfd nobase_lib.sfd $(SFDC)
 OS4_CC ?= ppc-amigaos-gcc
 OS4_CFLAGS = -Wall -Werror -pedantic-errors -O2 -I$(OUT)/os4
 
+# A name or version on its own must leave the default lookup intact.
+OS4_CHECK_CXX = $(OS4_CC) $(OS4_CFLAGS) -std=c++11 -fsyntax-only
+
+.PHONY: check-os4-interface
+check-os4-interface: check-os4
+	$(OS4_CHECK_CXX) os4-interface.cpp
+	$(OS4_CHECK_CXX) -DOS4_INTERFACE='"controller"' os4-interface.cpp
+	$(OS4_CHECK_CXX) -DOS4_VERSION=7 os4-interface.cpp
+	$(OS4_CHECK_CXX) -DOS4_INTERFACE='"controller"' -DOS4_VERSION=7 -DEXPECT_NAMED os4-interface.cpp
+
 .PHONY: check-os4-compile
-check-os4-compile: check-os4
+check-os4-compile: check-os4-interface
 	cd $(OUT)/os4 && mkdir -p proto inline4 interfaces clib
 	cd $(OUT)/os4 && cp proto.h proto/os4.h && cp nobase.h proto/nobase.h
 	cd $(OUT)/os4 && cp macros.h inline4/os4.h && cp interface.h interfaces/os4.h
