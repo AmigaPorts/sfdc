@@ -31,7 +31,11 @@ BEGIN {
       print "\n";
       print "#if defined(__cplusplus) && defined(GetInterface) && defined(DropInterface)\n";
       print "  static struct $sfd->{BaseName}IFace* CreateIFace($sfd->{basetype} _$sfd->{base}) {\n";
+      print "#if defined($sfd->{BASENAME}_INTERFACE) && defined($sfd->{BASENAME}_VERSION)\n";
+      print "    return (struct $sfd->{BaseName}IFace*) GetInterface((struct Library*) _$sfd->{base}, $sfd->{BASENAME}_INTERFACE, $sfd->{BASENAME}_VERSION, NULL);\n";
+      print "#else\n";
       print "    return (struct $sfd->{BaseName}IFace*) GetInterface((struct Library*) _$sfd->{base}, \"main\", 1, NULL);\n";
+      print "#endif\n";
       print "  }\n";
       print "\n";
       print "  static void DestroyIFace(struct $sfd->{BaseName}IFace* _iface) {\n";

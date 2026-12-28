@@ -181,6 +181,9 @@ check-os4: os4_lib.sfd nobase_lib.sfd $(SFDC)
 	for mode in interface macros proto clib; do \
 	  $(SFDC) --quiet --target=ppc-amigaos --mode=$$mode $< >$(OUT)/os4/$$mode.h || exit 1; \
 	done
+	grep -Fq '#if defined(OS4_INTERFACE) && defined(OS4_VERSION)' $(OUT)/os4/interface.h
+	grep -Fq 'GetInterface((struct Library*) _Os4Base, OS4_INTERFACE, OS4_VERSION, NULL)' $(OUT)/os4/interface.h
+	grep -Fq 'GetInterface((struct Library*) _Os4Base, "main", 1, NULL)' $(OUT)/os4/interface.h
 	grep -Fq 'int APICALL (*(*GetCallback)(struct Os4IFace *Self, int index))(int, int);' $(OUT)/os4/interface.h
 	grep -Fq 'int (*GetCallback(int index))(int, int);' $(OUT)/os4/clib.h
 	grep -Fq 'void APICALL (*SetAttrs)(struct Os4IFace *Self, ...);' $(OUT)/os4/interface.h

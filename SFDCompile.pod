@@ -149,7 +149,14 @@ Generate library gate stubs. Useful for library and device developers.
 
 =item B<interface>
 
-Generate a struct with function pointers, like that uses in AmigaOS 4.
+Generate a struct with function pointers for an AmigaOS 4 interface.
+
+On AmigaOS 4 the C++ helper C<CreateIFace> requests C<"main"> version 1
+by default. For a named interface, define both C<NAME_INTERFACE> (a string)
+and C<NAME_VERSION> (the interface version) before including the generated
+header. C<NAME> is the upper-case library base name. For example, an SFD
+for C<example.library> can include a public header that defines
+C<EXAMPLE_INTERFACE> and C<EXAMPLE_VERSION>.
 
 
 =item B<libproto>
